@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vôlei Pro - Simulador</title>
+    <style>
+        :root {
+            --primary: #f8fbff;
+            --accent: #ff9800;
+            --team-a: #2196f3;
+            --team-b: #f44336;
+            --bg-dark: #121212;
+            --glass: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+        }
+
+        body {
+            font-family: 'Outfit', 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: var(--primary);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            font-size: 3rem;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, var(--team-a), var(--team-b));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 10px rgba(0,0,0,0.5));
+        }
+
+        .court-container {
+            width: 90%;
+            max-width: 1000px;
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background: rgba(0,0,0,0.4);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .team-info {
+            text-align: center;
+            flex: 1;
+        }
+
+        .team-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .team-a .team-name { color: var(--team-a); }
+        .team-b .team-name { color: var(--team-b); }
+
+        .score {
+            font-size: 4rem;
+            font-weight: 900;
+            font-family: 'Courier New', Courier, monospace;
+            text-shadow: 0 0 20px currentColor;
+        }
+
+        .vs {
+            font-size: 1.5rem;
+            color: #666;
+            margin: 0 2rem;
+        }
+
+        .action-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 1rem 3rem;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
+            text-transform: uppercase;
+        }
+
+        button:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 152, 0, 0.6);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .log-container {
+            width: 100%;
+            height: 200px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            padding: 1rem;
+            font-size: 0.9rem;
+            border-left: 4px solid var(--accent);
+        }
+
+        .log-entry {
+            margin-bottom: 0.5rem;
+            padding: 0.5rem;
+            border-radius: 4px;
+            animation: slideIn 0.3s ease-out;
+            background: rgba(255,255,255,0.02);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .log-entry.point-a { border-right: 4px solid var(--team-a); }
+        .log-entry.point-b { border-right: 4px solid var(--team-b); }
+
+        .rosters {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+
+        .roster-list {
+            list-style: none;
+            padding: 0;
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+
+        .roster-list li {
+            padding: 0.2rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--glass-border);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Vôlei Pro Simulator</h1>
+
+    <div class="court-container">
+        <div class="scoreboard">
+            <div class="team-info team-a">
+                <div class="team-name">TITÃS DO MAR</div>
+                <div id="scoreA" class="score">0</div>
+            </div>
+            <div class="vs">VS</div>
+            <div class="team-info team-b">
+                <div class="team-name">FALCÕES DE FOGO</div>
+                <div id="scoreB" class="score">0</div>
+            </div>
+        </div>
+
+        <div class="action-area">
+            <button onclick="playPoint()">Sacar Bola!</button>
+            <div id="actionLog" class="log-container">
+                <div class="log-entry">Aguardando início da partida...</div>
+            </div>
+        </div>
+
+        <div class="rosters">
+            <div>
+                <h3 style="color: var(--team-a)">Escalação Titãs</h3>
+                <ul id="rosterA" class="roster-list"></ul>
+            </div>
+            <div>
+                <h3 style="color: var(--team-b)">Escalação Falcões</h3>
+                <ul id="rosterB" class="roster-list"></ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Arrays de jogadores
+        const jogadoresA = ["Bruninho", "Lucarelli", "Leal", "Isac", "Lucão", "Wallace", "Thales"];
+        const jogadoresB = ["Ngapeth", "Patry", "Chinenyeze", "Brizard", "Grebennikov", "Le Goff", "Clevenot"];
+
+        // Ações possíveis para as mensagens randômicas
+        const acoesPositivas = ["Saque Ace!", "Ataque fulminante!", "Bloqueio de paredão!", "Largadinha inteligente!"];
+        const acoesNegativas = ["Erro de recepção.", "Pisão na linha.", "Bola na rede.", "Dois toques."];
+
+        let scoreA = 0;
+        let scoreB = 0;
+        const setPoints = 25;
+        let gameActive = true;
+
+        // Popular listas visuais
+        function setupRosters() {
+            const listA = document.getElementById('rosterA');
+            const listB = document.getElementById('rosterB');
+            
+            jogadoresA.forEach(j => listA.innerHTML += `<li>${j}</li>`);
+            jogadoresB.forEach(j => listB.innerHTML += `<li>${j}</li>`);
+        }
+
+        function playPoint() {
+            if (!gameActive) {
+                if (confirm("Partida encerrada! Deseja reiniciar?")) {
+                    resetGame();
+                }
+                return;
+            }
+
+            // Lógica Random
+            const chance = Math.random();
+            const log = document.getElementById('actionLog');
+            const p = document.createElement('div');
+            p.className = 'log-entry';
+
+            const playerIdx = Math.floor(Math.random() * 7);
+            const actionIdx = Math.floor(Math.random() * acoesPositivas.length);
+            
+            let winnerTeam = "";
+            let message = "";
+
+            if (chance > 0.5) {
+                // Time A ganha ponto
+                scoreA++;
+                winnerTeam = "point-a";
+                const player = jogadoresA[playerIdx];
+                message = `<strong>${player} (Titãs)</strong>: ${acoesPositivas[actionIdx]}`;
+                document.getElementById('scoreA').innerText = scoreA;
+            } else {
+                // Time B ganha ponto
+                scoreB++;
+                winnerTeam = "point-b";
+                const player = jogadoresB[playerIdx];
+                message = `<strong>${player} (Falcões)</strong>: ${acoesPositivas[actionIdx]}`;
+                document.getElementById('scoreB').innerText = scoreB;
+            }
+
+            p.classList.add(winnerTeam);
+            p.innerHTML = `<span>${message}</span> <span>+1</span>`;
+            log.prepend(p);
+
+            checkWinner();
+        }
+
+        function checkWinner() {
+            if (scoreA >= setPoints && (scoreA - scoreB) >= 2) {
+                endGame("TITÃS DO MAR VENCEM O SET!");
+            } else if (scoreB >= setPoints && (scoreB - scoreA) >= 2) {
+                endGame("FALCÕES DE FOGO VENCEM O SET!");
+            }
+        }
+
+        function endGame(winnerMsg) {
+            gameActive = false;
+            const log = document.getElementById('actionLog');
+            const p = document.createElement('div');
+            p.className = 'log-entry';
+            p.style.background = 'var(--accent)';
+            p.style.color = 'black';
+            p.style.fontWeight = 'bold';
+            p.innerHTML = `<span>🏆 ${winnerMsg}</span>`;
+            log.prepend(p);
+            alert(winnerMsg);
+        }
+
+        function resetGame() {
+            scoreA = 0;
+            scoreB = 0;
+            gameActive = true;
+            document.getElementById('scoreA').innerText = 0;
+            document.getElementById('scoreB').innerText = 0;
+            document.getElementById('actionLog').innerHTML = '<div class="log-entry">Novo jogo iniciado!</div>';
+        }
+
+        // Inicialização
+        setupRosters();
+    </script>
+</body>
+</html>
